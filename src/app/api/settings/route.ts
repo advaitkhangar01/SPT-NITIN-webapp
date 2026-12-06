@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { sanitizeBusinessEmail } from "@/lib/company";
+import { COMPANY_BRAND_NAME, sanitizeBusinessEmail } from "@/lib/company";
 
 export async function GET() {
   try {
@@ -22,6 +22,9 @@ export async function GET() {
 
     const sanitizedSettings = {
       ...settings,
+      companyName: COMPANY_BRAND_NAME,
+      displayName: COMPANY_BRAND_NAME,
+      accountName: COMPANY_BRAND_NAME,
       email: sanitizeBusinessEmail(settings.email),
     };
 
@@ -72,8 +75,8 @@ export async function PUT(req: NextRequest) {
     const updated = await prisma.companySettings.upsert({
       where: { id: "default" },
       update: {
-        companyName,
-        displayName,
+        companyName: COMPANY_BRAND_NAME,
+        displayName: COMPANY_BRAND_NAME,
         tagline,
         gstNumber,
         phone,
@@ -86,7 +89,7 @@ export async function PUT(req: NextRequest) {
         nextInvoiceNumber: Number(nextInvoiceNumber) || 1,
         defaultValidityDays: Number(defaultValidityDays) || 15,
         defaultGst: Number(defaultGst) || 18.0,
-        accountName: accountName || "SHASHIKALA POWER TECH",
+        accountName: COMPANY_BRAND_NAME,
         accountNumber: accountNumber || "0058107040000460",
         ifscCode: ifscCode || "MSCI0082056",
         bankName: bankName || "Maharashtra State Co-operative Bank",
@@ -95,8 +98,8 @@ export async function PUT(req: NextRequest) {
       },
       create: {
         id: "default",
-        companyName,
-        displayName,
+        companyName: COMPANY_BRAND_NAME,
+        displayName: COMPANY_BRAND_NAME,
         tagline,
         gstNumber,
         phone,
@@ -109,7 +112,7 @@ export async function PUT(req: NextRequest) {
         nextInvoiceNumber: Number(nextInvoiceNumber) || 1,
         defaultValidityDays: Number(defaultValidityDays) || 15,
         defaultGst: Number(defaultGst) || 18.0,
-        accountName: accountName || "SHASHIKALA POWER TECH",
+        accountName: COMPANY_BRAND_NAME,
         accountNumber: accountNumber || "0058107040000460",
         ifscCode: ifscCode || "MSCI0082056",
         bankName: bankName || "Maharashtra State Co-operative Bank",

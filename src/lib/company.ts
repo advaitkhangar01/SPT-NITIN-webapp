@@ -1,5 +1,7 @@
 import { prisma } from "./prisma";
 
+export const COMPANY_BRAND_NAME = "SHASHIKALA POWERTECH";
+
 export interface CompanySnapshot {
   companyName: string;
   displayName: string;
@@ -48,8 +50,8 @@ export async function getCompanySettingsSnapshot(): Promise<CompanySnapshot> {
     }
 
     return {
-      companyName: settings.companyName,
-      displayName: settings.displayName,
+      companyName: COMPANY_BRAND_NAME,
+      displayName: COMPANY_BRAND_NAME,
       tagline: settings.tagline,
       gstNumber: settings.gstNumber,
       phone: settings.phone,
@@ -57,7 +59,7 @@ export async function getCompanySettingsSnapshot(): Promise<CompanySnapshot> {
       website: "www.shashikalapowertech.in",
       address: settings.address,
       logoPath: settings.logoPath || "/logo.png",
-      accountName: settings.accountName || "SHASHIKALA POWER TECH",
+      accountName: COMPANY_BRAND_NAME,
       accountNumber: settings.accountNumber || "0058107040000460",
       ifscCode: settings.ifscCode || "MSCI0082056",
       bankName: settings.bankName || "Maharashtra State Co-operative Bank",
@@ -72,7 +74,7 @@ export async function getCompanySettingsSnapshot(): Promise<CompanySnapshot> {
 
 export function parseCompanySnapshot(snapshotStr: string | null | undefined, fallback?: CompanySnapshot): CompanySnapshot {
   const defaultBankData = {
-    accountName: "SHASHIKALA POWER TECH",
+    accountName: COMPANY_BRAND_NAME,
     accountNumber: "0058107040000460",
     ifscCode: "MSCI0082056",
     bankName: "Maharashtra State Co-operative Bank",
@@ -81,8 +83,8 @@ export function parseCompanySnapshot(snapshotStr: string | null | undefined, fal
   };
 
   const defaultObj: CompanySnapshot = {
-    companyName: "Shashikala Power Tech",
-    displayName: "SHASHIKALA POWER TECH",
+    companyName: COMPANY_BRAND_NAME,
+    displayName: COMPANY_BRAND_NAME,
     tagline: "SOLAR & ENERGY SOLUTIONS",
     gstNumber: "27AJRPN3091N1ZE",
     phone: "+91 95271 61595",
@@ -97,7 +99,13 @@ export function parseCompanySnapshot(snapshotStr: string | null | undefined, fal
 
   if (!snapshotStr) {
     const res = fallback ? { ...defaultBankData, ...fallback } : defaultObj;
-    return { ...res, email: sanitizeBusinessEmail(res.email) };
+    return {
+      ...res,
+      companyName: COMPANY_BRAND_NAME,
+      displayName: COMPANY_BRAND_NAME,
+      accountName: COMPANY_BRAND_NAME,
+      email: sanitizeBusinessEmail(res.email),
+    };
   }
 
   try {
@@ -107,11 +115,20 @@ export function parseCompanySnapshot(snapshotStr: string | null | undefined, fal
       ...defaultBankData,
       ...(fallback || {}),
       ...parsed,
+      companyName: COMPANY_BRAND_NAME,
+      displayName: COMPANY_BRAND_NAME,
+      accountName: COMPANY_BRAND_NAME,
       email: resolvedEmail,
     };
   } catch (err) {
     const res = fallback ? { ...defaultBankData, ...fallback } : defaultObj;
-    return { ...res, email: sanitizeBusinessEmail(res.email) };
+    return {
+      ...res,
+      companyName: COMPANY_BRAND_NAME,
+      displayName: COMPANY_BRAND_NAME,
+      accountName: COMPANY_BRAND_NAME,
+      email: sanitizeBusinessEmail(res.email),
+    };
   }
 }
 

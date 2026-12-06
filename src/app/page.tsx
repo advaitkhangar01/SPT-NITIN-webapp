@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatIndianCurrency } from "@/lib/formatters";
+import { COMPANY_BRAND_NAME } from "@/lib/company";
 import { FileText, Receipt, PlusCircle, ArrowRight } from "lucide-react";
 
 // Revalidate the dashboard every 60 seconds — recent records update promptly
@@ -43,7 +44,7 @@ export default async function HomePage() {
             Quick Action Desk
           </div>
           <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wide font-sans">
-            SHASHIKALA POWER TECH
+            {COMPANY_BRAND_NAME}
           </h1>
           <p className="text-xs text-blue-200 tracking-wider">
             SOLAR & ENERGY SOLUTIONS • QUOTATION & INVOICE SYSTEM

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { formatIndianCurrency, convertNumberToWords, formatIndianNumber } from "@/lib/formatters";
-import { CompanySnapshot, sanitizeBusinessEmail } from "@/lib/company";
+import { COMPANY_BRAND_NAME, CompanySnapshot, sanitizeBusinessEmail } from "@/lib/company";
 import { calculateInvoiceGst, formatGstRate, round2 } from "@/lib/gst";
 
 export interface InvoiceItemData {
@@ -51,7 +51,7 @@ export default function InvoicePreview({
   scale = 1,
 }: InvoicePreviewProps) {
   const safeCompany = company || ({} as Partial<CompanySnapshot>);
-  const compName = safeCompany.displayName || "SHASHIKALA POWER TECH";
+  const compName = COMPANY_BRAND_NAME;
   const tagline = safeCompany.tagline || "SOLAR & ENERGY SOLUTIONS";
   const gst = safeCompany.gstNumber || "27AJRPN3091N1ZE";
   const phone = safeCompany.phone || "+91 95271 61595";
@@ -557,7 +557,7 @@ export default function InvoicePreview({
                   <div className="space-y-0.5 text-gray-800">
                     <p className="flex justify-between">
                       <span className="text-gray-500 font-bold">a. Company Name:</span>
-                      <span className="font-black text-gray-900">{safeCompany.accountName || compName}</span>
+                      <span className="font-black text-gray-900">{compName}</span>
                     </p>
                     <p className="flex justify-between">
                       <span className="text-gray-500 font-bold">b. Account Number:</span>

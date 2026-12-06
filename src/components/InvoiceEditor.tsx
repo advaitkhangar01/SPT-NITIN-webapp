@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import InvoicePreview, { InvoiceData, InvoiceItemData } from "./InvoicePreview";
-import { CompanySnapshot } from "@/lib/company";
+import { COMPANY_BRAND_NAME, CompanySnapshot } from "@/lib/company";
 import { PAYMENT_STATUS_OPTIONS, PAYMENT_METHOD_OPTIONS } from "@/lib/presets";
 import { formatDateDMY, formatIndianCurrency, parseCurrencyInput } from "@/lib/formatters";
 import { calculateInvoiceGst, calculateBaseRateFromGross, round2 } from "@/lib/gst";
@@ -99,7 +99,7 @@ export default function InvoiceEditor({
   // Flexible Banking Details State (Per Invoice)
   const safeCompany = company || ({} as Partial<CompanySnapshot>);
   const [accountName, setAccountName] = useState<string>(
-    safeCompany.accountName || "SHASHIKALA POWER TECH"
+    safeCompany.accountName || COMPANY_BRAND_NAME
   );
   const [bankName, setBankName] = useState<string>(
     safeCompany.bankName || "Maharashtra State Co-operative Bank"
@@ -118,7 +118,7 @@ export default function InvoiceEditor({
   );
 
   const handleResetBankDefaults = () => {
-    setAccountName(safeCompany.accountName || "SHASHIKALA POWER TECH");
+    setAccountName(safeCompany.accountName || COMPANY_BRAND_NAME);
     setBankName(safeCompany.bankName || "Maharashtra State Co-operative Bank");
     setAccountNumber(safeCompany.accountNumber || "0058107040000460");
     setIfscCode(safeCompany.ifscCode || "MSCI0082056");
@@ -782,7 +782,7 @@ export default function InvoiceEditor({
                     type="text"
                     value={accountName}
                     onChange={(e) => setAccountName(e.target.value)}
-                    placeholder="SHASHIKALA POWER TECH"
+                    placeholder={COMPANY_BRAND_NAME}
                     className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded bg-white outline-none font-semibold"
                   />
                 </div>

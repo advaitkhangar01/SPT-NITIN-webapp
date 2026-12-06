@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import { COMPANY_BRAND_NAME } from "@/lib/company";
 
 export const metadata: Metadata = {
-  title: "Shashikala Power Tech — Quotation & Invoice Maker",
+  title: `${COMPANY_BRAND_NAME} — Quotation & Invoice Maker`,
   description: "Solar & Energy Solutions Quotation and Invoice Generation Utility",
 };
 

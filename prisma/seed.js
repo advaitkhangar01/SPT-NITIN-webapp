@@ -15,8 +15,8 @@ async function main() {
     await prisma.companySettings.create({
       data: {
         id: "default",
-        companyName: "Shashikala Power Tech",
-        displayName: "SHASHIKALA POWER TECH",
+        companyName: "SHASHIKALA POWERTECH",
+        displayName: "SHASHIKALA POWERTECH",
         tagline: "SOLAR & ENERGY SOLUTIONS",
         gstNumber: "27AJRPN3091N1ZE",
         phone: "+91 95271 61595",
@@ -29,7 +29,7 @@ async function main() {
         nextInvoiceNumber: 1,
         defaultValidityDays: 15,
         defaultGst: 18.0,
-        accountName: "SHASHIKALA POWER TECH",
+        accountName: "SHASHIKALA POWERTECH",
         accountNumber: "0058107040000460",
         ifscCode: "MSCI0082056",
         bankName: "Maharashtra State Co-operative Bank",

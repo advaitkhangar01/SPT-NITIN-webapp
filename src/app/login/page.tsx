@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, User, AlertCircle, ArrowRight } from "lucide-react";
+import { COMPANY_BRAND_NAME } from "@/lib/company";
 
 function LoginForm() {
   const router = useRouter();
@@ -52,12 +53,12 @@ function LoginForm() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.png"
-            alt="Shashikala Power Tech"
+            alt={COMPANY_BRAND_NAME}
             className="max-h-full max-w-full object-contain"
           />
         </div>
         <h1 className="text-xl font-black tracking-wider uppercase">
-          SHASHIKALA POWER TECH
+          {COMPANY_BRAND_NAME}
         </h1>
         <p className="text-xs font-semibold tracking-widest text-blue-200 uppercase mt-0.5">
           SOLAR & ENERGY SOLUTIONS
@@ -125,7 +126,7 @@ function LoginForm() {
         </button>
 
         <div className="pt-2 text-center text-slate-400 text-[11px]">
-          Internal business utility • Shashikala Power Tech
+          Internal business utility • {COMPANY_BRAND_NAME}
         </div>
       </form>
     </div>

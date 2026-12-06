@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { COMPANY_BRAND_NAME } from "@/lib/company";
 import {
   Settings as SettingsIcon,
   Building,
@@ -455,7 +456,7 @@ export default function SettingsPage() {
                 disabled={!isAdmin}
                 value={settings.accountName || ""}
                 onChange={(e) => handleSettingsChange("accountName", e.target.value)}
-                placeholder="SHASHIKALA POWER TECH"
+                placeholder={COMPANY_BRAND_NAME}
                 className="w-full text-xs px-3 py-2 border border-slate-300 rounded focus:ring-1 focus:ring-[#0F4C81] outline-none disabled:bg-slate-100 font-semibold"
               />
             </div>

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { COMPANY_BRAND_NAME } from "@/lib/company";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { validateInvoicePayload } from "@/lib/validations";
@@ -95,7 +96,7 @@ export async function PUT(
 
     const updatedSnapshot = {
       ...existingSnapshot,
-      accountName: validData.accountName || existingSnapshot.accountName || "SHASHIKALA POWER TECH",
+      accountName: COMPANY_BRAND_NAME,
       bankName: validData.bankName || existingSnapshot.bankName || "Maharashtra State Co-operative Bank",
       accountNumber: validData.accountNumber || existingSnapshot.accountNumber || "0058107040000460",
       ifscCode: validData.ifscCode || existingSnapshot.ifscCode || "MSCI0082056",

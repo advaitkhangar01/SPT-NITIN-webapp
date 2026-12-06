@@ -2,7 +2,7 @@
 
 import React from "react";
 import { formatIndianCurrency } from "@/lib/formatters";
-import { CompanySnapshot, sanitizeBusinessEmail } from "@/lib/company";
+import { COMPANY_BRAND_NAME, CompanySnapshot, sanitizeBusinessEmail } from "@/lib/company";
 import {
   MapPin,
   Phone,
@@ -64,7 +64,7 @@ export default function QuotationPreview({
 }: QuotationPreviewProps) {
   // Use company snapshot or fallback values
   const safeCompany = company || ({} as Partial<CompanySnapshot>);
-  const compName = safeCompany.displayName || "SHASHIKALA POWER TECH";
+  const compName = COMPANY_BRAND_NAME;
   const tagline = safeCompany.tagline || "SOLAR & ENERGY SOLUTIONS";
   const gst = safeCompany.gstNumber || "27AJRPN3091N1ZE";
   const phone = safeCompany.phone || "+91 95271 61595";
@@ -80,7 +80,7 @@ export default function QuotationPreview({
   const accountNumber = data.accountNumber || safeCompany.accountNumber || "0058107040000460";
   const ifscCode = data.ifscCode || safeCompany.ifscCode || "MSCI0082056";
   const branch = data.branch || safeCompany.branch || "Nagpur Branch";
-  const accountName = data.accountName || safeCompany.accountName || compName;
+  const accountName = COMPANY_BRAND_NAME;
 
   const itemCount = data.items?.length || 0;
   const isDense = itemCount > 4;

@@ -1,5 +1,5 @@
 /**
- * Shashikala Power Tech — Authoritative GST Calculation & Slab Reconciliation Engine
+ * SHASHIKALA POWERTECH — Authoritative GST Calculation & Slab Reconciliation Engine
  * Pure CommonJS core engine for universal Node.js and Next.js compatibility.
  */
 

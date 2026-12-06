@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import QuotationPreview, { QuotationData, QuotationItemData } from "./QuotationPreview";
-import { CompanySnapshot } from "@/lib/company";
+import { COMPANY_BRAND_NAME, CompanySnapshot } from "@/lib/company";
 import { PREDEFINED_COMPONENTS, PROPOSED_SYSTEM_OPTIONS, CONNECTION_TYPE_OPTIONS } from "@/lib/presets";
 import { formatDateDMY, formatIndianCurrency, parseCurrencyInput } from "@/lib/formatters";
 import {
@@ -105,7 +105,7 @@ export default function QuotationEditor({
     initialData?.branch || safeCompany.branch || "Nagpur Branch"
   );
   const [accountName, setAccountName] = useState<string>(
-    initialData?.accountName || safeCompany.accountName || "SHASHIKALA POWER TECH"
+    initialData?.accountName || safeCompany.accountName || COMPANY_BRAND_NAME
   );
 
   // UI state
@@ -131,7 +131,7 @@ export default function QuotationEditor({
     setAccountNumber(safeCompany.accountNumber || "0058107040000460");
     setIfscCode(safeCompany.ifscCode || "MSCI0082056");
     setBranch(safeCompany.branch || "Nagpur Branch");
-    setAccountName(safeCompany.accountName || "SHASHIKALA POWER TECH");
+    setAccountName(safeCompany.accountName || COMPANY_BRAND_NAME);
   };
 
   // Quick component adder
@@ -834,7 +834,7 @@ export default function QuotationEditor({
                     type="text"
                     value={accountName}
                     onChange={(e) => setAccountName(e.target.value)}
-                    placeholder="SHASHIKALA POWER TECH"
+                    placeholder={COMPANY_BRAND_NAME}
                     className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded bg-white outline-none text-slate-700"
                   />
                 </div>

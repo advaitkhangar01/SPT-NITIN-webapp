@@ -40,6 +40,7 @@ async function runRegressionTests() {
     const linuxArgs = process.platform === "linux" ? ["--no-zygote", "--single-process"] : [];
     browser = await puppeteer.launch({
       headless: true,
+      pipe: true,
       executablePath: findChromiumExecutable(),
       timeout: 10000,
       args: [
@@ -155,7 +156,7 @@ async function runRegressionTests() {
         <colgroup><col style="width:50%"/><col style="width:25%"/><col style="width:25%"/></colgroup>
         <tr>
           <td rowspan="3" style="border-right:1px solid #000;">
-            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWER TECH</div>
+            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWERTECH</div>
             <div style="font-size:8px;">SOLAR & ENERGY SOLUTIONS</div>
             <div style="font-size:8.5px; margin-top:4px;">Plot No. 80, Shivaji Colony, Behind Nasare Hall, Hudkeshwar Road, Nagpur-440034<br/>Phone: +91 95271 61595<br/>GSTIN: 27AJRPN3091N1ZE</div>
           </td>
@@ -235,7 +236,7 @@ async function runRegressionTests() {
           <tr>
             <td style="width:50%; border-right:1px solid #000; font-size:8.5px;">
               <b>ACCOUNT DETAILS</b><br/>
-              Company: SHASHIKALA POWER TECH<br/>
+              Company: SHASHIKALA POWERTECH<br/>
               A/C No: 0058107040000460<br/>
               IFSC: MSCI0082056<br/>
               Bank: Maharashtra State Co-operative Bank
@@ -257,7 +258,7 @@ async function runRegressionTests() {
         <colgroup><col style="width:50%"/><col style="width:25%"/><col style="width:25%"/></colgroup>
         <tr>
           <td rowspan="3" style="border-right:1px solid #000;">
-            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWER TECH</div>
+            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWERTECH</div>
             <div style="font-size:8px;">SOLAR & ENERGY SOLUTIONS</div>
             <div style="font-size:8.5px; margin-top:4px;">Plot No. 80, Shivaji Colony, Behind Nasare Hall, Hudkeshwar Road, Nagpur-440034<br/>Phone: +91 95271 61595<br/>GSTIN: 27AJRPN3091N1ZE</div>
           </td>
@@ -472,7 +473,7 @@ async function runRegressionTests() {
     const quotationHtml = baseHtmlWrapper(`
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0F4C81; padding-bottom:8px;">
         <div>
-          <div style="font-size:18px; font-weight:900; color:#0F4C81;">SHASHIKALA POWER TECH</div>
+          <div style="font-size:18px; font-weight:900; color:#0F4C81;">SHASHIKALA POWERTECH</div>
           <div style="font-size:9px; color:#F37021; font-weight:bold;">SOLAR & ENERGY SOLUTIONS</div>
           <div style="font-size:8.5px; color:#64748b;">Nagpur-440034 • Phone: +91 95271 61595 • GST: 27AJRPN3091N1ZE</div>
         </div>
