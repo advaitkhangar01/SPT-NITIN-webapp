@@ -1,6 +1,6 @@
 import { prisma } from "./prisma";
 
-export const COMPANY_BRAND_NAME = "SHASHIKALA POWERTECH";
+export const COMPANY_BRAND_NAME = "SHASHIKALA POWER TECH";
 
 export interface CompanySnapshot {
   companyName: string;

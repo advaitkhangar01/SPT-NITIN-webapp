@@ -1,5 +1,5 @@
 /**
- * Shashikala Powertech - Automated Verification & Performance Audit Test Suite
+ * Shashikala Power Tech - Automated Verification & Performance Audit Test Suite
  * Validates calculation accuracy, sequence numbering, database projections & indexing.
  */
 
@@ -53,7 +53,7 @@ function formatDocNumber(prefix, number) {
 
 async function runTests() {
   console.log("===============================================================================");
-  console.log("SHASHIKALA POWERTECH — AUTOMATED PERFORMANCE & INTEGRITY AUDIT TEST SUITE");
+  console.log("SHASHIKALA POWER TECH — AUTOMATED PERFORMANCE & INTEGRITY AUDIT TEST SUITE");
   console.log("===============================================================================\n");
 
   let passed = 0;

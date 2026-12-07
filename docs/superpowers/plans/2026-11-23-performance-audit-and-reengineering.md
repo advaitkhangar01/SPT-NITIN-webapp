@@ -1,8 +1,8 @@
-# Shashikala Powertech — Performance Optimization & Workflow Reengineering Implementation Plan
+# Shashikala Power Tech — Performance Optimization & Workflow Reengineering Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Transform the Shashikala Powertech billing and quotation application into a lightweight, high-performance system that loads under 1 second on low-end Android mobile devices and executes document saving and printing in ~1–2 seconds without server-side browser stalls.
+**Goal:** Transform the Shashikala Power Tech billing and quotation application into a lightweight, high-performance system that loads under 1 second on low-end Android mobile devices and executes document saving and printing in ~1–2 seconds without server-side browser stalls.
 
 **Architecture:** Replace blocking server-side Puppeteer generation during editing with a client-side same-tab CSS `@media print` pipeline; optimize database queries with Prisma composite indexes and selective projections; add server health monitoring and an automated integration test suite for calculations and numbering.
 

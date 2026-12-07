@@ -1,5 +1,5 @@
 /**
- * SHASHIKALA POWERTECH — Authoritative GST Calculation & Slab Reconciliation Engine
+ * SHASHIKALA POWER TECH — Authoritative GST Calculation & Slab Reconciliation Engine
  * TypeScript definition & re-export wrapper.
  */
 

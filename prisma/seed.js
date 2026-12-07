@@ -15,8 +15,8 @@ async function main() {
     await prisma.companySettings.create({
       data: {
         id: "default",
-        companyName: "SHASHIKALA POWERTECH",
-        displayName: "SHASHIKALA POWERTECH",
+        companyName: "SHASHIKALA POWER TECH",
+        displayName: "SHASHIKALA POWER TECH",
         tagline: "SOLAR & ENERGY SOLUTIONS",
         gstNumber: "27AJRPN3091N1ZE",
         phone: "+91 95271 61595",
@@ -29,7 +29,7 @@ async function main() {
         nextInvoiceNumber: 1,
         defaultValidityDays: 15,
         defaultGst: 18.0,
-        accountName: "SHASHIKALA POWERTECH",
+        accountName: "SHASHIKALA POWER TECH",
         accountNumber: "0058107040000460",
         ifscCode: "MSCI0082056",
         bankName: "Maharashtra State Co-operative Bank",
@@ -37,10 +37,22 @@ async function main() {
         upiId: "",
       },
     });
-  } else if (
-    !existingSettings.email ||
-    existingSettings.email.includes("gmail") ||
-    existingSettings.email !== "contact@shashikalapowertech.in"
+  } else {
+    await prisma.companySettings.update({
+      where: { id: "default" },
+      data: {
+        companyName: "SHASHIKALA POWER TECH",
+        displayName: "SHASHIKALA POWER TECH",
+        accountName: "SHASHIKALA POWER TECH",
+      },
+    });
+  }
+
+  if (
+    existingSettings &&
+    (!existingSettings.email ||
+      existingSettings.email.includes("gmail") ||
+      existingSettings.email !== "contact@shashikalapowertech.in")
   ) {
     await prisma.companySettings.update({
       where: { id: "default" },

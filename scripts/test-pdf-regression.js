@@ -1,5 +1,5 @@
 /**
- * Shashikala Powertech - PDF Rendering & Multi-Page Regression Test Suite
+ * Shashikala Power Tech - PDF Rendering & Multi-Page Regression Test Suite
  * Tests document generation across single-page, multi-page (1, 10, 25 items),
  * long descriptions, long addresses, memory usage and rendering timings.
  */
@@ -11,7 +11,7 @@ const assert = require("assert");
 
 async function runRegressionTests() {
   console.log("===============================================================================");
-  console.log("SHASHIKALA POWERTECH — PDF RENDERING & MULTI-PAGE REGRESSION TEST SUITE");
+  console.log("SHASHIKALA POWER TECH — PDF RENDERING & MULTI-PAGE REGRESSION TEST SUITE");
   console.log("===============================================================================\n");
 
   const startTime = Date.now();
@@ -156,7 +156,7 @@ async function runRegressionTests() {
         <colgroup><col style="width:50%"/><col style="width:25%"/><col style="width:25%"/></colgroup>
         <tr>
           <td rowspan="3" style="border-right:1px solid #000;">
-            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWERTECH</div>
+            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWER TECH</div>
             <div style="font-size:8px;">SOLAR & ENERGY SOLUTIONS</div>
             <div style="font-size:8.5px; margin-top:4px;">Plot No. 80, Shivaji Colony, Behind Nasare Hall, Hudkeshwar Road, Nagpur-440034<br/>Phone: +91 95271 61595<br/>GSTIN: 27AJRPN3091N1ZE</div>
           </td>
@@ -236,7 +236,7 @@ async function runRegressionTests() {
           <tr>
             <td style="width:50%; border-right:1px solid #000; font-size:8.5px;">
               <b>ACCOUNT DETAILS</b><br/>
-              Company: SHASHIKALA POWERTECH<br/>
+              Company: SHASHIKALA POWER TECH<br/>
               A/C No: 0058107040000460<br/>
               IFSC: MSCI0082056<br/>
               Bank: Maharashtra State Co-operative Bank
@@ -258,7 +258,7 @@ async function runRegressionTests() {
         <colgroup><col style="width:50%"/><col style="width:25%"/><col style="width:25%"/></colgroup>
         <tr>
           <td rowspan="3" style="border-right:1px solid #000;">
-            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWERTECH</div>
+            <div style="font-size:13px; font-weight:900; color:#0F4C81;">SHASHIKALA POWER TECH</div>
             <div style="font-size:8px;">SOLAR & ENERGY SOLUTIONS</div>
             <div style="font-size:8.5px; margin-top:4px;">Plot No. 80, Shivaji Colony, Behind Nasare Hall, Hudkeshwar Road, Nagpur-440034<br/>Phone: +91 95271 61595<br/>GSTIN: 27AJRPN3091N1ZE</div>
           </td>
@@ -274,7 +274,7 @@ async function runRegressionTests() {
           <td>Status<br/><b>UNPAID</b></td>
         </tr>
       </table>
-      <div style="background:#eee; font-weight:900; font-size:8px; padding:4px; border:1px solid #000; border-top:none;">BUYER (BILL TO) - SHASHIKALA POWERTECH CLIENT</div>
+      <div style="background:#eee; font-weight:900; font-size:8px; padding:4px; border:1px solid #000; border-top:none;">BUYER (BILL TO) - SHASHIKALA POWER TECH CLIENT</div>
       <table style="border:1px solid #000; border-top:none; margin-top:0;">
         <colgroup>
           <col style="width:6%"/><col style="width:40%"/><col style="width:12%"/><col style="width:8%"/><col style="width:13%"/><col style="width:7%"/><col style="width:14%"/>
@@ -473,7 +473,7 @@ async function runRegressionTests() {
     const quotationHtml = baseHtmlWrapper(`
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0F4C81; padding-bottom:8px;">
         <div>
-          <div style="font-size:18px; font-weight:900; color:#0F4C81;">SHASHIKALA POWERTECH</div>
+          <div style="font-size:18px; font-weight:900; color:#0F4C81;">SHASHIKALA POWER TECH</div>
           <div style="font-size:9px; color:#F37021; font-weight:bold;">SOLAR & ENERGY SOLUTIONS</div>
           <div style="font-size:8.5px; color:#64748b;">Nagpur-440034 • Phone: +91 95271 61595 • GST: 27AJRPN3091N1ZE</div>
         </div>
