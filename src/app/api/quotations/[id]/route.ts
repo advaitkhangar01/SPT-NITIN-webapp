@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth, canModifyRecord } from "@/lib/auth";
 import { validateQuotationPayload } from "@/lib/validations";
 import { parseCompanySnapshot } from "@/lib/company";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
@@ -25,7 +28,10 @@ export async function GET(
       return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ quotation });
+    return NextResponse.json(
+      { quotation },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     return NextResponse.json({ error: "Failed to fetch quotation" }, { status: 500 });
   }
@@ -134,6 +140,10 @@ export async function PUT(
       return q;
     });
 
+    revalidatePath("/quotations");
+    revalidatePath(`/quotations/${params.id}`);
+    revalidatePath(`/quotations/${params.id}/print`);
+
     return NextResponse.json({ success: true, quotation: updated });
   } catch (err: any) {
     return NextResponse.json({ error: "Failed to update quotation" }, { status: 500 });
@@ -167,6 +177,10 @@ export async function DELETE(
     await prisma.quotation.delete({
       where: { id: params.id },
     });
+
+    revalidatePath("/quotations");
+    revalidatePath(`/quotations/${params.id}`);
+    revalidatePath(`/quotations/${params.id}/print`);
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

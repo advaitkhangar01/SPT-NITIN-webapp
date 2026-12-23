@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { COMPANY_BRAND_NAME } from "@/lib/company";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth, canModifyRecord } from "@/lib/auth";
 import { validateInvoicePayload, reconcilePaymentStatus } from "@/lib/validations";
 import { round2 } from "@/lib/gst";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
@@ -26,7 +29,10 @@ export async function GET(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ invoice });
+    return NextResponse.json(
+      { invoice },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch {
     return NextResponse.json({ error: "Failed to fetch invoice" }, { status: 500 });
   }
@@ -128,6 +134,9 @@ export async function PUT(
         },
       });
 
+      revalidatePath("/invoices");
+      revalidatePath(`/invoices/${params.id}`);
+      revalidatePath(`/invoices/${params.id}/print`);
       return NextResponse.json({ success: true, invoice: updated });
     }
 
@@ -223,6 +232,10 @@ export async function PUT(
       );
     }
 
+    revalidatePath("/invoices");
+    revalidatePath(`/invoices/${params.id}`);
+    revalidatePath(`/invoices/${params.id}/print`);
+
     return NextResponse.json({ success: true, invoice: result.invoice });
   } catch (err: any) {
     if (err?.code === "P2002") {
@@ -261,6 +274,10 @@ export async function DELETE(
     await prisma.invoice.delete({
       where: { id: params.id },
     });
+
+    revalidatePath("/invoices");
+    revalidatePath(`/invoices/${params.id}`);
+    revalidatePath(`/invoices/${params.id}/print`);
 
     return NextResponse.json({ success: true });
   } catch {

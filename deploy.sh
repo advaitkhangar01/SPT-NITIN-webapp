@@ -73,7 +73,7 @@ git fetch origin main
 git reset --hard origin/main
 
 log "=== [4/7] Installing dependencies & generating Prisma client ==="
-npm ci --omit=dev || npm install
+npm ci || npm install
 npx prisma generate
 
 log "=== [5/7] Applying backward-compatible schema updates & ownership backfill ==="

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { allocateQuotationNumber } from "@/lib/numbering";
 import { getCompanySettingsSnapshot } from "@/lib/company";
 import { validateQuotationPayload } from "@/lib/validations";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
@@ -46,15 +49,18 @@ export async function GET(req: NextRequest) {
       prisma.quotation.count({ where: whereClause }),
     ]);
 
-    return NextResponse.json({
-      quotations,
-      pagination: {
-        total,
-        page: Math.floor(skip / take) + 1,
-        limit: take,
-        hasMore: skip + quotations.length < total,
+    return NextResponse.json(
+      {
+        quotations,
+        pagination: {
+          total,
+          page: Math.floor(skip / take) + 1,
+          limit: take,
+          hasMore: skip + quotations.length < total,
+        },
       },
-    });
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     console.error("Fetch quotations error:", err);
     return NextResponse.json({ error: "Failed to fetch quotations" }, { status: 500 });
@@ -139,6 +145,7 @@ export async function POST(req: NextRequest) {
       return created;
     });
 
+    revalidatePath("/quotations");
     return NextResponse.json({ success: true, quotation });
   } catch (err: any) {
     console.error("Create quotation error:", err);

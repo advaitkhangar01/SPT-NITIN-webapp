@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { allocateInvoiceNumber } from "@/lib/numbering";
 import { getCompanySettingsSnapshot } from "@/lib/company";
 import { validateInvoicePayload } from "@/lib/validations";
+
+export const dynamic = "force-dynamic";
 
 const VALID_STATUS_FILTERS = ["ALL", "UNPAID", "PARTIALLY PAID", "PAID"];
 
@@ -61,15 +64,18 @@ export async function GET(req: NextRequest) {
       prisma.invoice.count({ where: whereClause }),
     ]);
 
-    return NextResponse.json({
-      invoices,
-      pagination: {
-        total,
-        page: Math.floor(skip / take) + 1,
-        limit: take,
-        hasMore: skip + invoices.length < total,
+    return NextResponse.json(
+      {
+        invoices,
+        pagination: {
+          total,
+          page: Math.floor(skip / take) + 1,
+          limit: take,
+          hasMore: skip + invoices.length < total,
+        },
       },
-    });
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: any) {
     console.error("Fetch invoices error:", err);
     return NextResponse.json({ error: "Failed to fetch invoices" }, { status: 500 });
@@ -174,6 +180,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    revalidatePath("/invoices");
     return NextResponse.json({ success: true, invoice: result.invoice });
   } catch (err: any) {
     if (err?.code === "P2002") {
