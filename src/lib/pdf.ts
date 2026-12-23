@@ -234,11 +234,12 @@ export async function generatePdfFromUrl(url: string, sessionCookie?: string): P
       // Auto-fit slightly tall documents onto a single A4 page (281mm printable height ≈ 1062px at 96dpi)
       const docHeight = await page.evaluate(() => {
         const el = document.querySelector(".a4-document-container");
-        return el ? Math.ceil(el.getBoundingClientRect().height) : document.documentElement.scrollHeight;
+        const elHeight = el ? Math.ceil(el.getBoundingClientRect().height) : 0;
+        return Math.max(elHeight, document.documentElement.scrollHeight);
       });
       const pdfScale =
-        docHeight > 1055 && docHeight <= 1360
-          ? Math.max(0.78, Math.floor((1050 / docHeight) * 100) / 100)
+        docHeight > 1030 && docHeight <= 1450
+          ? Math.max(0.72, Math.floor((1020 / docHeight) * 100) / 100)
           : 1;
 
       const pdfBuffer = await page.pdf({
