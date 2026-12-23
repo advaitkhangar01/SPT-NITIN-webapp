@@ -35,6 +35,8 @@ export default async function QuotationDetailPage({
         quotationNumber: quotation.quotationNumber,
         date: quotation.date,
         customerName: quotation.customerName,
+        customerAddress: quotation.customerAddress || "",
+        customerMobile: quotation.customerMobile || "",
         proposedSystem: quotation.proposedSystem,
         connectionType: quotation.connectionType,
         systemCapacity: quotation.systemCapacity,

@@ -162,6 +162,14 @@ function calculateBaseRateFromGross(grossAmount, gstRate = 18, quantity = 1) {
   return Math.round(safeGross / gstFactor / q);
 }
 
+function calculateExactBaseRateFromGross(grossAmount, gstRate = 18, quantity = 1) {
+  const safeGross = Math.max(0, Number(grossAmount) || 0);
+  const g = Math.max(0, Number(gstRate) || 0);
+  const q = Number(quantity) > 0 ? Number(quantity) : 1;
+  const gstFactor = 1 + g / 100;
+  return round2(safeGross / gstFactor / q);
+}
+
 function formatGstRate(rate) {
   const formatted = Number(rate).toFixed(1).replace(/\.0$/, "");
   return `${formatted}%`;
@@ -173,5 +181,6 @@ module.exports = {
   calculateLineItemGst,
   calculateInvoiceGst,
   calculateBaseRateFromGross,
+  calculateExactBaseRateFromGross,
   formatGstRate,
 };

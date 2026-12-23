@@ -33,6 +33,8 @@ export interface QuotationData {
   quotationNumber: string;
   date: string;
   customerName: string;
+  customerAddress?: string;
+  customerMobile?: string;
   proposedSystem: string;
   connectionType: string;
   systemCapacity: string;
@@ -231,6 +233,22 @@ export default function QuotationPreview({
                 </span>
                 <span className="font-bold text-slate-900 truncate">
                   {data.customerName || "—"}
+                </span>
+              </p>
+              <p className="flex items-start">
+                <span className="font-semibold text-slate-800 w-28 flex-shrink-0">
+                  Contact No.:
+                </span>
+                <span className="text-slate-800 font-medium break-words">
+                  {data.customerMobile || "—"}
+                </span>
+              </p>
+              <p className="flex items-start">
+                <span className="font-semibold text-slate-800 w-28 flex-shrink-0">
+                  Address:
+                </span>
+                <span className="text-slate-800 font-medium whitespace-pre-wrap break-words">
+                  {data.customerAddress || "—"}
                 </span>
               </p>
               <p className="flex items-start">

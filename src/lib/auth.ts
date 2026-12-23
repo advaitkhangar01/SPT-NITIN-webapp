@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "./prisma";
 
 export function getJwtSecret(): Uint8Array {
@@ -22,6 +23,16 @@ export interface SessionPayload {
   name: string;
   role: string;
   mustChangePassword: boolean;
+  sessionVersion: number;
+}
+
+export interface AuthenticatedUser {
+  id: string;
+  name: string;
+  username: string;
+  role: string;
+  mustChangePassword: boolean;
+  sessionVersion: number;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -45,8 +56,11 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   try {
     const jwtSecret = getJwtSecret();
     const { payload } = await jwtVerify(token, jwtSecret);
+    if (!payload || typeof payload.userId !== "string") {
+      return null;
+    }
     return payload as unknown as SessionPayload;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -58,11 +72,23 @@ export async function getSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token);
 }
 
-export async function setSessionCookie(token: string) {
+export function isHttpsRequest(req?: NextRequest | Request): boolean {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (!req) return false;
+  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  if (forwardedProto === "https") return true;
+  try {
+    return new URL(req.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export async function setSessionCookie(token: string, isHttps = false) {
   const cookieStore = cookies();
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps || process.env.COOKIE_SECURE === "true",
     sameSite: "lax",
     path: "/",
     maxAge: 7 * 24 * 60 * 60, // 7 days
@@ -74,9 +100,14 @@ export async function clearSessionCookie() {
   cookieStore.delete(COOKIE_NAME);
 }
 
-export async function getCurrentUser() {
+/**
+ * Validates the session JWT AND verifies against the authoritative database state
+ * (user existence + sessionVersion match). Returns null if deleted or revoked.
+ */
+export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   const session = await getSession();
   if (!session?.userId) return null;
+
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
     select: {
@@ -85,7 +116,70 @@ export async function getCurrentUser() {
       username: true,
       role: true,
       mustChangePassword: true,
+      sessionVersion: true,
     },
   });
+
+  if (!user) return null;
+
+  // Reject tokens issued before password change, admin reset, or role change
+  const tokenVersion = typeof session.sessionVersion === "number" ? session.sessionVersion : 1;
+  if (user.sessionVersion !== tokenVersion) {
+    return null;
+  }
+
   return user;
+}
+
+/**
+ * Authoritative API route guard. Always checks DB state, sessionVersion,
+ * mustChangePassword, and role.
+ */
+export async function requireApiAuth(options?: {
+  adminOnly?: boolean;
+  allowMustChangePassword?: boolean;
+  forbiddenMessage?: string;
+}): Promise<{ user: AuthenticatedUser; errorResponse?: never } | { user?: never; errorResponse: NextResponse }> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return {
+      errorResponse: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+
+  if (!options?.allowMustChangePassword && user.mustChangePassword) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: "Password change required before accessing this endpoint" },
+        { status: 403 }
+      ),
+    };
+  }
+
+  if (options?.adminOnly && user.role !== "ADMIN") {
+    return {
+      errorResponse: NextResponse.json(
+        { error: options.forbiddenMessage || "Forbidden" },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { user };
+}
+
+/**
+ * Checks whether an authenticated user is authorized to modify or delete a record.
+ * Uses immutable `createdById` when present; legacy unowned/ambiguous records
+ * (`createdById === null`) are restricted to ADMIN.
+ */
+export function canModifyRecord(
+  user: AuthenticatedUser,
+  record: { createdById?: string | null; createdBy: string }
+): boolean {
+  if (user.role === "ADMIN") return true;
+  if (record.createdById) {
+    return record.createdById === user.id;
+  }
+  return false;
 }

@@ -92,4 +92,9 @@ export const calculateBaseRateFromGross: (
   gstRate?: number | string,
   quantity?: number | string
 ) => number = engine.calculateBaseRateFromGross;
+export const calculateExactBaseRateFromGross: (
+  grossAmount: number | string,
+  gstRate?: number | string,
+  quantity?: number | string
+) => number = engine.calculateExactBaseRateFromGross;
 export const formatGstRate: (rate: number) => string = engine.formatGstRate;

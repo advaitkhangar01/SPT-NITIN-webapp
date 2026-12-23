@@ -24,17 +24,15 @@ export interface CompanySnapshot {
 }
 
 export function sanitizeBusinessEmail(email?: string | null): string {
-  if (
-    !email ||
-    typeof email !== "string" ||
-    email.trim() === "" ||
-    email.toLowerCase().includes("gmail") ||
-    email.toLowerCase().includes("@shashikalapowertech.com") ||
-    email.toLowerCase().includes("shashikalapowertech")
-  ) {
+  if (!email || typeof email !== "string" || email.trim() === "") {
     return "contact@shashikalapowertech.in";
   }
-  return email.trim();
+  const trimmed = email.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower.includes("gmail") || lower.endsWith("@shashikalapowertech.com")) {
+    return "contact@shashikalapowertech.in";
+  }
+  return trimmed;
 }
 
 export async function getCompanySettingsSnapshot(): Promise<CompanySnapshot> {

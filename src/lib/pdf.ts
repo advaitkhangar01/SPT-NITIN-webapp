@@ -4,11 +4,26 @@ import fs from "fs";
 let cachedBrowser: Browser | null = null;
 let idleCloseTimer: NodeJS.Timeout | null = null;
 let activePdfJobs = 0;
+let consecutiveLaunchFailures = 0;
 let chromiumDisabledUntil = 0;
 const MAX_CONCURRENT_PDF_JOBS = 2;
 const IDLE_BROWSER_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes idle cleanup
-const CHROMIUM_CIRCUIT_BREAKER_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes cooldown on launch failure
+const MAX_CONSECUTIVE_LAUNCH_FAILURES = 3;
+const CHROMIUM_CIRCUIT_BREAKER_COOLDOWN_MS = 30 * 1000; // 30 seconds cooldown after repeated failures
 const jobQueue: (() => void)[] = [];
+
+export function sanitizePdfFilename(prefix: string, docNumber: string): string {
+  const safePrefix = String(prefix || "Document")
+    .replace(/[\r\n\x00-\x1f\x7f]/g, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 30);
+  const safeNumber = String(docNumber || "file")
+    .replace(/[\r\n\x00-\x1f\x7f]/g, "")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 60) || "file";
+  return `${safePrefix}-${safeNumber}.pdf`;
+}
 
 function findChromiumExecutable(): string | undefined {
   if (process.env.PUPPETEER_EXECUTABLE_PATH) {
@@ -73,12 +88,21 @@ async function getWarmBrowser(): Promise<Browser> {
       cachedBrowser = null;
     });
 
+    consecutiveLaunchFailures = 0;
+    chromiumDisabledUntil = 0;
     return cachedBrowser;
   } catch (launchErr) {
     cachedBrowser = null;
-    // Trip circuit breaker to protect Node.js server event loop and RAM
-    chromiumDisabledUntil = Date.now() + CHROMIUM_CIRCUIT_BREAKER_COOLDOWN_MS;
-    console.warn("Headless Chromium launch failed. Circuit breaker active for 5m:", launchErr);
+    consecutiveLaunchFailures += 1;
+    if (consecutiveLaunchFailures >= MAX_CONSECUTIVE_LAUNCH_FAILURES) {
+      chromiumDisabledUntil = Date.now() + CHROMIUM_CIRCUIT_BREAKER_COOLDOWN_MS;
+      console.warn(
+        `Headless Chromium launch failed ${consecutiveLaunchFailures} times. Circuit breaker active for 30s:`,
+        launchErr
+      );
+    } else {
+      console.warn("Headless Chromium launch failed:", launchErr);
+    }
     throw launchErr;
   }
 }
@@ -173,10 +197,21 @@ export async function generatePdfFromUrl(url: string, sessionCookie?: string): P
       await page.emulateMediaType("print");
 
       // Fast navigation using domcontentloaded instead of networkidle0 (saves 500ms+ idle wait)
-      await page.goto(url, {
+      const response = await page.goto(url, {
         waitUntil: "domcontentloaded",
         timeout: 10000,
       });
+
+      if (!response || !response.ok()) {
+        throw new Error(
+          `Print page returned HTTP ${response ? response.status() : "no response"}`
+        );
+      }
+
+      const finalUrl = page.url();
+      if (finalUrl.includes("/login") || finalUrl.includes("/change-password")) {
+        throw new Error("Print page redirected to authentication gate");
+      }
 
       // Ensure all web fonts and critical images are fully loaded and rendered
       await page.evaluate(async () => {

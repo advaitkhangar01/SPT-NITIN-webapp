@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
-import { generatePdfFromUrl } from "@/lib/pdf";
+import { requireApiAuth } from "@/lib/auth";
+import { generatePdfFromUrl, sanitizePdfFilename } from "@/lib/pdf";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     if (!params.id || typeof params.id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(params.id)) {
       return NextResponse.json({ error: "Invalid invoice ID format" }, { status: 400 });
@@ -19,6 +17,7 @@ export async function GET(
 
     const invoice = await prisma.invoice.findUnique({
       where: { id: params.id },
+      select: { id: true, invoiceNumber: true },
     });
 
     if (!invoice) {
@@ -26,12 +25,17 @@ export async function GET(
     }
 
     const sessionToken = req.cookies.get("spt_session")?.value;
-    const internalPort = process.env.PORT || (req.nextUrl.port && req.nextUrl.port !== "80" && req.nextUrl.port !== "443" ? req.nextUrl.port : "3000");
+    const internalPort =
+      process.env.PORT ||
+      (req.nextUrl.port && req.nextUrl.port !== "80" && req.nextUrl.port !== "443"
+        ? req.nextUrl.port
+        : "3000");
     const baseUrl = process.env.INTERNAL_BASE_URL || `http://127.0.0.1:${internalPort}`;
     const printUrl = `${baseUrl}/invoices/${params.id}/print`;
 
     const isDownload = req.nextUrl.searchParams.get("download") === "true";
     const disposition = isDownload ? "attachment" : "inline";
+    const safeFilename = sanitizePdfFilename("Invoice", invoice.invoiceNumber);
 
     try {
       const pdfBuffer = await generatePdfFromUrl(printUrl, sessionToken);
@@ -40,20 +44,20 @@ export async function GET(
         status: 200,
         headers: {
           "Content-Type": "application/pdf",
-          "Content-Disposition": `${disposition}; filename="Invoice-${invoice.invoiceNumber}.pdf"`,
+          "Content-Disposition": `${disposition}; filename="${safeFilename}"`,
           "Content-Length": String(pdfBuffer.byteLength),
           "Cache-Control": "private, no-cache, no-store, must-revalidate",
         },
       });
     } catch (pdfErr) {
       console.warn("Puppeteer generation fallback to print page:", pdfErr);
-      const forwardedHost = req.headers.get("x-forwarded-host");
-      const host = forwardedHost || req.headers.get("host") || req.nextUrl.host;
-      const proto = req.headers.get("x-forwarded-proto") || (forwardedHost ? "https" : req.nextUrl.protocol.replace(":", ""));
-      const publicBaseUrl = host ? `${proto}://${host}` : req.nextUrl.origin;
-      return NextResponse.redirect(
-        new URL(`/invoices/${params.id}/print?autoPrint=true`, publicBaseUrl)
-      );
+      return new NextResponse(null, {
+        status: 302,
+        headers: {
+          Location: `/invoices/${params.id}/print?autoPrint=true`,
+          "Cache-Control": "no-store",
+        },
+      });
     }
   } catch (err: any) {
     console.error("Invoice PDF generation error:", err);

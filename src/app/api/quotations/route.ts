@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/auth";
 import { allocateQuotationNumber } from "@/lib/numbering";
 import { getCompanySettingsSnapshot } from "@/lib/company";
 import { validateQuotationPayload } from "@/lib/validations";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const { searchParams } = new URL(req.url);
     const query = searchParams.get("q")?.trim() || "";
@@ -27,24 +25,36 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const quotations = await prisma.quotation.findMany({
-      where: whereClause,
-      take,
-      skip,
-      select: {
-        id: true,
-        quotationNumber: true,
-        customerName: true,
-        date: true,
-        systemCapacity: true,
-        totalAmount: true,
-        createdBy: true,
-        createdAt: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const [quotations, total] = await Promise.all([
+      prisma.quotation.findMany({
+        where: whereClause,
+        take,
+        skip,
+        select: {
+          id: true,
+          quotationNumber: true,
+          customerName: true,
+          date: true,
+          systemCapacity: true,
+          totalAmount: true,
+          createdBy: true,
+          createdById: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.quotation.count({ where: whereClause }),
+    ]);
 
-    return NextResponse.json({ quotations });
+    return NextResponse.json({
+      quotations,
+      pagination: {
+        total,
+        page: Math.floor(skip / take) + 1,
+        limit: take,
+        hasMore: skip + quotations.length < total,
+      },
+    });
   } catch (err: any) {
     console.error("Fetch quotations error:", err);
     return NextResponse.json({ error: "Failed to fetch quotations" }, { status: 500 });
@@ -53,12 +63,16 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
+    const user = auth.user;
 
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
     const validation = validateQuotationPayload(body);
     if (!validation.success || !validation.data) {
       return NextResponse.json(
@@ -92,6 +106,8 @@ export async function POST(req: NextRequest) {
           quotationNumber,
           date: validData.date,
           customerName: validData.customerName,
+          customerAddress: validData.customerAddress,
+          customerMobile: validData.customerMobile,
           proposedSystem: validData.proposedSystem,
           connectionType: validData.connectionType,
           systemCapacity: validData.systemCapacity,
@@ -101,7 +117,8 @@ export async function POST(req: NextRequest) {
           gstInclusive: validData.gstInclusive,
           investmentNote: validData.investmentNote,
           companySnapshot: snapshotStr,
-          createdBy: session.name || session.username,
+          createdBy: user.name || user.username,
+          createdById: user.id,
           items: {
             create: validData.items.map((item) => ({
               sortOrder: item.sortOrder,

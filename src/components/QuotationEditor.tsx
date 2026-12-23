@@ -43,6 +43,12 @@ export default function QuotationEditor({
   const [customerName, setCustomerName] = useState<string>(
     initialData?.customerName || ""
   );
+  const [customerAddress, setCustomerAddress] = useState<string>(
+    initialData?.customerAddress || ""
+  );
+  const [customerMobile, setCustomerMobile] = useState<string>(
+    initialData?.customerMobile || ""
+  );
   const [proposedSystem, setProposedSystem] = useState<string>(
     initialData?.proposedSystem || "On-Grid Rooftop Solar"
   );
@@ -111,6 +117,7 @@ export default function QuotationEditor({
   // UI state
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState<string | null>(null);
   const [savedDocId, setSavedDocId] = useState<string | null>(
     initialData?.id || null
@@ -176,6 +183,14 @@ export default function QuotationEditor({
   const validateForm = () => {
     const errs: Record<string, string> = {};
     if (!customerName.trim()) errs.customerName = "Customer name is required";
+    if (customerAddress.trim().length > 500) {
+      errs.customerAddress = "Address cannot exceed 500 characters";
+    }
+    if (customerMobile.trim().length > 30) {
+      errs.customerMobile = "Contact number cannot exceed 30 characters";
+    } else if (customerMobile.trim() && !/^[0-9+\-\s(),/]+$/.test(customerMobile.trim())) {
+      errs.customerMobile = "Contact number contains invalid characters";
+    }
     if (!date.trim()) errs.date = "Date is required";
     if (proposedSystem === "Custom" && !customProposedSystem.trim()) {
       errs.proposedSystem = "Please specify custom system";
@@ -203,12 +218,16 @@ export default function QuotationEditor({
     if (isSaving) return;
 
     setIsSaving(true);
+    setSaveError(null);
     setSavedSuccess(null);
 
+    const targetId = savedDocId || initialData?.id;
     const payload = {
-      id: initialData?.id,
+      id: targetId,
       date,
       customerName: customerName.trim(),
+      customerAddress: customerAddress.trim(),
+      customerMobile: customerMobile.trim(),
       proposedSystem:
         proposedSystem === "Custom" ? customProposedSystem.trim() : proposedSystem,
       connectionType:
@@ -230,9 +249,9 @@ export default function QuotationEditor({
     };
 
     try {
-      const isEdit = Boolean(initialData?.id);
+      const isEdit = Boolean(targetId);
       const url = isEdit
-        ? `/api/quotations/${initialData?.id}`
+        ? `/api/quotations/${targetId}`
         : `/api/quotations`;
       const method = isEdit ? "PUT" : "POST";
 
@@ -265,7 +284,7 @@ export default function QuotationEditor({
         );
       }
     } catch (err: any) {
-      alert(err.message || "An error occurred while saving.");
+      setSaveError(err.message || "An error occurred while saving.");
     } finally {
       setIsSaving(false);
     }
@@ -275,6 +294,8 @@ export default function QuotationEditor({
     quotationNumber,
     date,
     customerName,
+    customerAddress,
+    customerMobile,
     proposedSystem:
       proposedSystem === "Custom" ? customProposedSystem : proposedSystem,
     connectionType:
@@ -298,6 +319,13 @@ export default function QuotationEditor({
   return (
     <div className="max-w-[1600px] mx-auto p-4 sm:p-6">
       {/* Notifications */}
+      {saveError && (
+        <div className="no-print mb-4 p-3.5 bg-rose-50 border border-rose-300 text-rose-800 rounded-md flex items-center space-x-2 text-sm shadow-sm">
+          <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+          <span className="font-semibold">{saveError}</span>
+        </div>
+      )}
+
       {savedSuccess && (
         <div className="no-print mb-4 p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-md flex items-center justify-between text-sm shadow-sm">
           <div className="flex items-center space-x-2">
@@ -401,7 +429,12 @@ export default function QuotationEditor({
                 <input
                   type="text"
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(e) => {
+                    setCustomerName(e.target.value);
+                    if (errors.customerName) {
+                      setErrors((prev) => ({ ...prev, customerName: "" }));
+                    }
+                  }}
                   placeholder="e.g. Rajesh Patil"
                   className={`w-full text-xs px-3 py-2 border rounded focus:ring-1 focus:ring-[#0F4C81] outline-none ${
                     errors.customerName ? "border-red-500" : "border-slate-300"
@@ -410,6 +443,58 @@ export default function QuotationEditor({
                 {errors.customerName && (
                   <p className="text-[11px] text-red-500 mt-0.5">
                     {errors.customerName}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Contact Number
+                </label>
+                <input
+                  type="text"
+                  value={customerMobile}
+                  onChange={(e) => {
+                    setCustomerMobile(e.target.value);
+                    if (errors.customerMobile) {
+                      setErrors((prev) => ({ ...prev, customerMobile: "" }));
+                    }
+                  }}
+                  placeholder="e.g. +91 98765 43210"
+                  className={`w-full text-xs px-3 py-2 border rounded focus:ring-1 focus:ring-[#0F4C81] outline-none ${
+                    errors.customerMobile ? "border-red-500" : "border-slate-300"
+                  }`}
+                />
+                {errors.customerMobile && (
+                  <p className="text-[11px] text-red-500 mt-0.5">
+                    {errors.customerMobile}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Customer Address
+                </label>
+                <textarea
+                  value={customerAddress}
+                  onChange={(e) => {
+                    setCustomerAddress(e.target.value);
+                    if (errors.customerAddress) {
+                      setErrors((prev) => ({ ...prev, customerAddress: "" }));
+                    }
+                  }}
+                  rows={2}
+                  placeholder="Site / billing address"
+                  className={`w-full text-xs px-3 py-1.5 border rounded focus:ring-1 focus:ring-[#0F4C81] outline-none resize-none ${
+                    errors.customerAddress ? "border-red-500" : "border-slate-300"
+                  }`}
+                />
+                {errors.customerAddress && (
+                  <p className="text-[11px] text-red-500 mt-0.5">
+                    {errors.customerAddress}
                   </p>
                 )}
               </div>

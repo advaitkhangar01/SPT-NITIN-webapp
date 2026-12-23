@@ -129,6 +129,8 @@ export default function InvoiceEditor({
   // Calculated totals
   const [subtotal, setSubtotal] = useState<number>(initialData?.subtotal || 0);
   const [gstAmount, setGstAmount] = useState<number>(initialData?.gstAmount || 0);
+  const [exactTotal, setExactTotal] = useState<number>(initialData?.totalAmount || 0);
+  const [roundOff, setRoundOff] = useState<number>(0);
   const [totalAmount, setTotalAmount] = useState<number>(
     initialData?.totalAmount || 0
   );
@@ -160,7 +162,9 @@ export default function InvoiceEditor({
 
     setSubtotal(calc.subtotal);
     setGstAmount(calc.totalGst);
-    setTotalAmount(calc.totalAmount);
+    setExactTotal(calc.totalAmount);
+    setRoundOff(calc.roundOff);
+    setTotalAmount(calc.roundedTotalAmount);
   }, [items, discount, customerGst, company?.gstNumber]);
 
   // Update line item
@@ -952,6 +956,26 @@ export default function InvoiceEditor({
                 placeholder="Bank account, UPI ID, or payment terms"
                 className="w-full text-xs px-2.5 py-1.5 border border-slate-300 rounded bg-white outline-none"
               />
+            </div>
+
+            <div className="pt-2 border-t border-slate-200 space-y-1 text-xs">
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal + GST{discount > 0 ? " - Discount" : ""}</span>
+                <span className="font-mono font-semibold">{formatIndianCurrency(exactTotal)}</span>
+              </div>
+              {roundOff !== 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Round Off (to nearest ₹)</span>
+                  <span className="font-mono font-semibold">
+                    {roundOff > 0 ? "+" : "-"}
+                    {formatIndianCurrency(Math.abs(roundOff))}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-bold text-[#0F4C81] pt-1 border-t border-slate-200/80">
+                <span>Final Invoice Total (Incl. GST)</span>
+                <span className="font-mono">{formatIndianCurrency(totalAmount)}</span>
+              </div>
             </div>
           </div>
 

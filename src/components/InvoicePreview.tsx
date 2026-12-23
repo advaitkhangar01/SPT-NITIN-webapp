@@ -77,7 +77,13 @@ export default function InvoicePreview({
   const discount = round2(Number(data.discount) || 0);
   const totalAmount = data.totalAmount !== undefined && Number(data.totalAmount) >= 0
     ? round2(Number(data.totalAmount))
-    : gstCalc.totalAmount;
+    : gstCalc.roundedTotalAmount;
+  const roundOff =
+    data.items && data.items.length > 0
+      ? totalAmount === gstCalc.roundedTotalAmount
+        ? gstCalc.roundOff
+        : round2(totalAmount - gstCalc.totalAmount)
+      : 0;
   const amountPaid = round2(Number(data.amountPaid) || 0);
   const balanceDue = Math.max(0, round2(totalAmount - amountPaid));
 
@@ -358,6 +364,18 @@ export default function InvoicePreview({
               </td>
               <td className="py-1 px-2 text-right font-black font-mono">
                 -{formatIndianCurrency(discount)}
+              </td>
+            </tr>
+          )}
+          {roundOff !== 0 && (
+            <tr className="border-b border-black text-gray-700">
+              <td className="py-1 border-r border-black" colSpan={4}></td>
+              <td className="py-1 px-2 border-r border-black text-right font-black uppercase text-[7.5px]" colSpan={2}>
+                ROUND OFF
+              </td>
+              <td className="py-1 px-2 text-right font-bold font-mono">
+                {roundOff > 0 ? "+" : "-"}
+                {formatIndianCurrency(Math.abs(roundOff))}
               </td>
             </tr>
           )}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/auth";
 import { allocateQuotationNumber } from "@/lib/numbering";
 import { getCompanySettingsSnapshot, parseCompanySnapshot } from "@/lib/company";
 import { formatDateDMY } from "@/lib/formatters";
@@ -10,10 +10,9 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
+    const user = auth.user;
 
     const source = await prisma.quotation.findUnique({
       where: { id: params.id },
@@ -50,6 +49,8 @@ export async function POST(
           quotationNumber,
           date: formatDateDMY(new Date()),
           customerName: source.customerName,
+          customerAddress: source.customerAddress || "",
+          customerMobile: source.customerMobile || "",
           proposedSystem: source.proposedSystem,
           connectionType: source.connectionType,
           systemCapacity: source.systemCapacity,
@@ -59,7 +60,8 @@ export async function POST(
           gstInclusive: source.gstInclusive,
           investmentNote: source.investmentNote,
           companySnapshot: snapshotStr,
-          createdBy: session.name || session.username,
+          createdBy: user.name || user.username,
+          createdById: user.id,
           items: {
             create: source.items.map((item, idx) => ({
               sortOrder: idx,

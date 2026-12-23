@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { COMPANY_BRAND_NAME } from "@/lib/company";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
-import { validateInvoicePayload } from "@/lib/validations";
+import { requireApiAuth, canModifyRecord } from "@/lib/auth";
+import { validateInvoicePayload, reconcilePaymentStatus } from "@/lib/validations";
+import { round2 } from "@/lib/gst";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const invoice = await prisma.invoice.findUnique({
       where: { id: params.id },
@@ -28,7 +27,7 @@ export async function GET(
     }
 
     return NextResponse.json({ invoice });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({ error: "Failed to fetch invoice" }, { status: 500 });
   }
 }
@@ -38,10 +37,8 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const existing = await prisma.invoice.findUnique({
       where: { id: params.id },
@@ -51,18 +48,89 @@ export async function PUT(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-    if (
-      session.role !== "ADMIN" &&
-      existing.createdBy !== session.name &&
-      existing.createdBy !== session.username
-    ) {
+    if (!canModifyRecord(auth.user, existing)) {
       return NextResponse.json(
         { error: "Forbidden: You can only update invoices created by you" },
         { status: 403 }
       );
     }
 
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
+    }
+
+    if (body.updatedAt !== undefined) {
+      const expectedTime = new Date(body.updatedAt).getTime();
+      if (Number.isNaN(expectedTime) || expectedTime !== existing.updatedAt.getTime()) {
+        return NextResponse.json(
+          { error: "Conflict: This invoice was modified by another request. Please reload and try again." },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Support partial payment-only updates (e.g. Mark as Paid button in /invoices list)
+    const isPaymentOnlyUpdate =
+      body.items === undefined &&
+      body.customerName === undefined &&
+      (body.amountPaid !== undefined || body.paymentStatus !== undefined || body.paymentMethod !== undefined);
+
+    if (isPaymentOnlyUpdate) {
+      const amountPaid =
+        body.amountPaid !== undefined
+          ? round2(Number(body.amountPaid))
+          : existing.amountPaid;
+
+      if (!Number.isFinite(amountPaid) || amountPaid < 0) {
+        return NextResponse.json(
+          { error: "Amount paid must be a non-negative number" },
+          { status: 400 }
+        );
+      }
+      if (amountPaid > existing.totalAmount) {
+        return NextResponse.json(
+          { error: "Amount paid cannot exceed total invoice amount" },
+          { status: 400 }
+        );
+      }
+
+      const paymentReconciliation = reconcilePaymentStatus(
+        amountPaid,
+        existing.totalAmount,
+        body.paymentStatus
+      );
+      if (!paymentReconciliation.success) {
+        return NextResponse.json(
+          { error: paymentReconciliation.error },
+          { status: 400 }
+        );
+      }
+
+      const updated = await prisma.invoice.update({
+        where: { id: params.id },
+        data: {
+          amountPaid,
+          paymentStatus: paymentReconciliation.status,
+          paymentMethod:
+            typeof body.paymentMethod === "string" && body.paymentMethod.trim()
+              ? body.paymentMethod.trim()
+              : existing.paymentMethod,
+        },
+        include: {
+          items: { orderBy: { sortOrder: "asc" } },
+        },
+      });
+
+      return NextResponse.json({ success: true, invoice: updated });
+    }
+
     const validation = validateInvoicePayload(body);
     if (!validation.success || !validation.data) {
       return NextResponse.json(
@@ -72,22 +140,7 @@ export async function PUT(
     }
 
     const validData = validation.data;
-
     const targetInvoiceNumber = validData.invoiceNumber || existing.invoiceNumber;
-    if (targetInvoiceNumber !== existing.invoiceNumber) {
-      const conflict = await prisma.invoice.findFirst({
-        where: {
-          invoiceNumber: targetInvoiceNumber,
-          NOT: { id: params.id },
-        },
-      });
-      if (conflict) {
-        return NextResponse.json(
-          { error: `Invoice number "${targetInvoiceNumber}" is already in use by another invoice` },
-          { status: 409 }
-        );
-      }
-    }
 
     let existingSnapshot: any = {};
     try {
@@ -104,7 +157,20 @@ export async function PUT(
       upiId: validData.upiId !== undefined ? validData.upiId : (existingSnapshot.upiId || ""),
     };
 
-    const updated = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx) => {
+      if (targetInvoiceNumber !== existing.invoiceNumber) {
+        const conflict = await tx.invoice.findFirst({
+          where: {
+            invoiceNumber: targetInvoiceNumber,
+            NOT: { id: params.id },
+          },
+          select: { id: true },
+        });
+        if (conflict) {
+          return { conflict: true as const };
+        }
+      }
+
       await tx.invoiceItem.deleteMany({
         where: { invoiceId: params.id },
       });
@@ -147,11 +213,24 @@ export async function PUT(
         },
       });
 
-      return inv;
+      return { conflict: false as const, invoice: inv };
     });
 
-    return NextResponse.json({ success: true, invoice: updated });
+    if (result.conflict) {
+      return NextResponse.json(
+        { error: `Invoice number "${targetInvoiceNumber}" is already in use by another invoice` },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json({ success: true, invoice: result.invoice });
   } catch (err: any) {
+    if (err?.code === "P2002") {
+      return NextResponse.json(
+        { error: "Invoice number is already in use by another invoice" },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ error: "Failed to update invoice" }, { status: 500 });
   }
 }
@@ -161,10 +240,8 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const invoice = await prisma.invoice.findUnique({
       where: { id: params.id },
@@ -174,11 +251,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
     }
 
-    if (
-      session.role !== "ADMIN" &&
-      invoice.createdBy !== session.name &&
-      invoice.createdBy !== session.username
-    ) {
+    if (!canModifyRecord(auth.user, invoice)) {
       return NextResponse.json(
         { error: "Forbidden: Only admins or the creator can delete this invoice" },
         { status: 403 }
@@ -190,7 +263,7 @@ export async function DELETE(
     });
 
     return NextResponse.json({ success: true });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json({ error: "Failed to delete invoice" }, { status: 500 });
   }
 }

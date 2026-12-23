@@ -49,7 +49,8 @@ export async function middleware(req: NextRequest) {
       if (
         pathname === "/change-password" ||
         pathname === "/api/auth/change-password" ||
-        pathname === "/api/auth/logout"
+        pathname === "/api/auth/logout" ||
+        pathname === "/api/auth/me"
       ) {
         return NextResponse.next();
       }

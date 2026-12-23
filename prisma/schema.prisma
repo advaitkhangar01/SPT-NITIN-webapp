@@ -11,14 +11,17 @@ datasource db {
 }
 
 model User {
-  id                 String   @id @default(cuid())
+  id                 String      @id @default(cuid())
   name               String
-  username           String   @unique
+  username           String      @unique
   passwordHash       String
-  role               String   @default("STAFF") // "ADMIN" | "STAFF"
-  mustChangePassword Boolean  @default(true)
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  role               String      @default("STAFF") // "ADMIN" | "STAFF"
+  mustChangePassword Boolean     @default(true)
+  sessionVersion     Int         @default(1)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  quotations         Quotation[]
+  invoices           Invoice[]
 }
 
 model CompanySettings {
@@ -52,6 +55,8 @@ model Quotation {
   quotationNumber     String          @unique
   date                String
   customerName        String
+  customerAddress     String?
+  customerMobile      String?
   proposedSystem      String
   connectionType      String
   systemCapacity      String
@@ -62,6 +67,8 @@ model Quotation {
   investmentNote      String          @default("Includes all materials, transport, installation & net-metering support.")
   companySnapshot     String          // JSON encoded string
   createdBy           String
+  createdById         String?
+  createdByUser       User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt           DateTime        @default(now())
   updatedAt           DateTime        @updatedAt
   items               QuotationItem[]
@@ -69,6 +76,7 @@ model Quotation {
 
   @@index([createdAt])
   @@index([customerName])
+  @@index([createdById])
 }
 
 model QuotationItem {
@@ -103,6 +111,8 @@ model Invoice {
   notes           String?
   companySnapshot String        // JSON encoded string
   createdBy       String
+  createdById     String?
+  createdByUser   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   items           InvoiceItem[]
@@ -110,6 +120,7 @@ model Invoice {
   @@index([createdAt])
   @@index([customerName])
   @@index([quotationId])
+  @@index([createdById])
 }
 
 model InvoiceItem {

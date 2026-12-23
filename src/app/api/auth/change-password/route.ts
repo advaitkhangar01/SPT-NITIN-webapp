@@ -1,17 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession, verifyPassword, hashPassword, createSessionToken, setSessionCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rateLimit";
+import {
+  requireApiAuth,
+  verifyPassword,
+  hashPassword,
+  createSessionToken,
+  setSessionCookie,
+  isHttpsRequest,
+} from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth({ allowMustChangePassword: true });
+    if (auth.errorResponse) return auth.errorResponse;
+    const sessionUser = auth.user;
 
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
-    const rateLimitKey = `pwd_change_${session.userId}_${ip}`;
+    const ip = getClientIp(req);
+    const rateLimitKey = `pwd_change_${sessionUser.id}_${ip}`;
     const limit = checkRateLimit(rateLimitKey, { windowMs: 15 * 60 * 1000, max: 10 });
     if (!limit.success) {
       return NextResponse.json(
@@ -20,9 +26,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { currentPassword, newPassword } = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+    const { currentPassword, newPassword } = body || {};
 
-    if (!currentPassword) {
+    if (!currentPassword || typeof currentPassword !== "string") {
       return NextResponse.json(
         { error: "Current password is required" },
         { status: 400 }
@@ -44,7 +56,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: session.userId },
+      where: { id: sessionUser.id },
     });
 
     if (!user) {
@@ -66,18 +78,20 @@ export async function POST(req: NextRequest) {
       data: {
         passwordHash: newHash,
         mustChangePassword: false,
+        sessionVersion: { increment: 1 },
       },
     });
 
-    // Refresh session cookie
+    // Refresh session cookie with new sessionVersion
     const token = await createSessionToken({
       userId: updated.id,
       username: updated.username,
       name: updated.name,
       role: updated.role,
       mustChangePassword: false,
+      sessionVersion: updated.sessionVersion,
     });
-    await setSessionCookie(token);
+    await setSessionCookie(token, isHttpsRequest(req));
 
     return NextResponse.json({ success: true, message: "Password updated successfully" });
   } catch (err: any) {

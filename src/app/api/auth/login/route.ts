@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { verifyPassword, createSessionToken, setSessionCookie } from "@/lib/auth";
-import { checkRateLimit, resetRateLimit } from "@/lib/rateLimit";
+import { verifyPassword, createSessionToken, setSessionCookie, isHttpsRequest } from "@/lib/auth";
+import { checkRateLimit, resetRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const ip = getClientIp(req);
     const ipLimit = checkRateLimit(`login_ip_${ip}`, { windowMs: 15 * 60 * 1000, max: 20 });
     if (!ipLimit.success) {
       return NextResponse.json(
@@ -14,7 +14,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { username, password } = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+    const { username, password } = body || {};
 
     if (!username || !password || typeof username !== "string" || typeof password !== "string") {
       return NextResponse.json(
@@ -61,9 +67,10 @@ export async function POST(req: NextRequest) {
       name: user.name,
       role: user.role,
       mustChangePassword: user.mustChangePassword,
+      sessionVersion: user.sessionVersion,
     });
 
-    await setSessionCookie(token);
+    await setSessionCookie(token, isHttpsRequest(req));
 
     return NextResponse.json({
       success: true,

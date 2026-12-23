@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { requireApiAuth, canModifyRecord } from "@/lib/auth";
 import { validateQuotationPayload } from "@/lib/validations";
 import { parseCompanySnapshot } from "@/lib/company";
 
@@ -9,10 +9,8 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const quotation = await prisma.quotation.findUnique({
       where: { id: params.id },
@@ -38,10 +36,8 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const existing = await prisma.quotation.findUnique({
       where: { id: params.id },
@@ -51,18 +47,29 @@ export async function PUT(
       return NextResponse.json({ error: "Quotation not found" }, { status: 404 });
     }
 
-    if (
-      session.role !== "ADMIN" &&
-      existing.createdBy !== session.name &&
-      existing.createdBy !== session.username
-    ) {
+    if (!canModifyRecord(auth.user, existing)) {
       return NextResponse.json(
         { error: "Forbidden: You can only update quotations created by you" },
         { status: 403 }
       );
     }
 
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+
+    if (body.updatedAt !== undefined) {
+      const expectedTime = new Date(body.updatedAt).getTime();
+      if (Number.isNaN(expectedTime) || expectedTime !== existing.updatedAt.getTime()) {
+        return NextResponse.json(
+          { error: "Conflict: This quotation was modified by another request. Please reload and try again." },
+          { status: 409 }
+        );
+      }
+    }
     const validation = validateQuotationPayload(body);
     if (!validation.success || !validation.data) {
       return NextResponse.json(
@@ -97,6 +104,8 @@ export async function PUT(
         data: {
           date: validData.date,
           customerName: validData.customerName,
+          customerAddress: validData.customerAddress,
+          customerMobile: validData.customerMobile,
           proposedSystem: validData.proposedSystem,
           connectionType: validData.connectionType,
           systemCapacity: validData.systemCapacity,
@@ -136,10 +145,8 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireApiAuth();
+    if (auth.errorResponse) return auth.errorResponse;
 
     const quotation = await prisma.quotation.findUnique({
       where: { id: params.id },
@@ -150,11 +157,7 @@ export async function DELETE(
     }
 
     // Only Admin or creator can delete
-    if (
-      session.role !== "ADMIN" &&
-      quotation.createdBy !== session.name &&
-      quotation.createdBy !== session.username
-    ) {
+    if (!canModifyRecord(auth.user, quotation)) {
       return NextResponse.json(
         { error: "Forbidden: Only admins or the creator can delete this quotation" },
         { status: 403 }
