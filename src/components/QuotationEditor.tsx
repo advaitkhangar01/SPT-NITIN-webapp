@@ -5,6 +5,7 @@ import QuotationPreview, { QuotationData, QuotationItemData } from "./QuotationP
 import { COMPANY_BRAND_NAME, CompanySnapshot } from "@/lib/company";
 import { PREDEFINED_COMPONENTS, PROPOSED_SYSTEM_OPTIONS, CONNECTION_TYPE_OPTIONS } from "@/lib/presets";
 import { formatDateDMY, formatIndianCurrency, parseCurrencyInput } from "@/lib/formatters";
+import { downloadPdfBlob } from "@/lib/download";
 import {
   Save,
   Printer,
@@ -267,20 +268,24 @@ export default function QuotationEditor({
       }
 
       const docId = json.quotation.id;
+      const savedNumber = json.quotation.quotationNumber;
       setSavedDocId(docId);
-      setQuotationNumber(json.quotation.quotationNumber);
+      setQuotationNumber(savedNumber);
 
       if (printAfter) {
         setSavedSuccess(
-          `Quotation ${json.quotation.quotationNumber} saved. Opening print dialog…`
+          `Quotation ${savedNumber} saved. Downloading PDF…`
         );
-        // Brief tick so React paints the success banner before print blocks the thread
-        setTimeout(() => {
-          window.print();
-        }, 120);
+        await downloadPdfBlob(
+          `/api/quotations/${docId}/pdf`,
+          `Quotation-${savedNumber}.pdf`
+        );
+        setSavedSuccess(
+          `Quotation ${savedNumber} saved and PDF downloaded.`
+        );
       } else {
         setSavedSuccess(
-          `Quotation ${json.quotation.quotationNumber} saved successfully.`
+          `Quotation ${savedNumber} saved successfully.`
         );
       }
     } catch (err: any) {

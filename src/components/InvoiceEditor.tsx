@@ -6,6 +6,7 @@ import { COMPANY_BRAND_NAME, CompanySnapshot } from "@/lib/company";
 import { PAYMENT_STATUS_OPTIONS, PAYMENT_METHOD_OPTIONS } from "@/lib/presets";
 import { formatDateDMY, formatIndianCurrency, parseCurrencyInput } from "@/lib/formatters";
 import { calculateInvoiceGst, calculateBaseRateFromGross, round2 } from "@/lib/gst";
+import { downloadPdfBlob } from "@/lib/download";
 import {
   Save,
   Printer,
@@ -297,20 +298,24 @@ export default function InvoiceEditor({
       }
 
       const docId = json.invoice.id;
+      const savedNumber = json.invoice.invoiceNumber;
       setSavedDocId(docId);
-      setInvoiceNumber(json.invoice.invoiceNumber);
+      setInvoiceNumber(savedNumber);
 
       if (printAfter) {
         setSavedSuccess(
-          `Invoice ${json.invoice.invoiceNumber} saved. Opening print dialog…`
+          `Invoice ${savedNumber} saved. Downloading PDF…`
         );
-        // Brief tick so React paints the success banner before print blocks the thread
-        setTimeout(() => {
-          window.print();
-        }, 120);
+        await downloadPdfBlob(
+          `/api/invoices/${docId}/pdf`,
+          `Invoice-${savedNumber}.pdf`
+        );
+        setSavedSuccess(
+          `Invoice ${savedNumber} saved and PDF downloaded.`
+        );
       } else {
         setSavedSuccess(
-          `Invoice ${json.invoice.invoiceNumber} saved successfully.`
+          `Invoice ${savedNumber} saved successfully.`
         );
       }
     } catch (err: any) {
